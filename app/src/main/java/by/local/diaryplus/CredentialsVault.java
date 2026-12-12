@@ -1,12 +1,10 @@
 package by.local.diaryplus;
 import android.content.Context;
 import android.security.keystore.*;
-import android.util.Base64;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import javax.crypto.*;
-import javax.crypto.spec.GCMParameterSpec;
+import org.json.JSONObject;
 
 final class CredentialsVault {
  private static final String ALIAS="diary-plus-password-key-v1";
@@ -29,4 +27,21 @@ final class CredentialsVault {
  }
 
  static void delete(Context c,int slot)throws IOException{File file=new File(c.getFilesDir(),"password-"+slot);if(file.exists()&&!file.delete())throw new IOException("Cannot delete password");}
+
+ static JSONObject studentCredentials(Context context,int profile)throws org.json.JSONException{
+  return new JSONObject(ProfileStore.read(context.getFilesDir(),"student-login-"+profile,"{}"));
+ }
+
+ static void saveStudentCredentials(Context context,int profile,String login,String password)throws Exception{
+  JSONObject record=new JSONObject();
+  record.put("login",login);
+  if(!password.isEmpty()){
+   record.put("password",PasswordCipher.encrypt(key(true),"student:"+profile+":"+login,password));
+  }
+  ProfileStore.write(context.getFilesDir(),"student-login-"+profile,record.toString());
+ }
+
+ static String loadStudentPassword(int profile,JSONObject record)throws Exception{
+  return PasswordCipher.decrypt(key(false),"student:"+profile+":"+record.getString("login"),record.getString("password"));
+ }
 }
